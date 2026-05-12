@@ -1,0 +1,58 @@
+{
+  "name": "jbc-fluxo-caixa",
+  "version": "1.0.0",
+  "description": "Sistema de Gestão de Fluxo de Caixa - JBC Contabilidade",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron-forge start",
+    "build": "electron-builder --win portable",
+    "package": "electron-forge package",
+    "make": "electron-forge make"
+  },
+  "build": {
+    "appId": "com.jbccontabilidade.fluxocaixa",
+    "productName": "JBC Fluxo de Caixa",
+    "win": {
+      "target": [
+        {
+          "target": "portable",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "portable": {
+      "artifactName": "JBC-FluxoDeCaixa-Portable.exe"
+    },
+    "files": [
+      "**/*",
+      "!node_modules/.cache",
+      "!*.md"
+    ],
+    "extraResources": []
+  },
+  "keywords": [
+    "contabilidade",
+    "fluxo-caixa",
+    "financeiro"
+  ],
+  "author": "JBC Contabilidade",
+  "license": "UNLICENSED",
+  "devDependencies": {
+    "@electron-forge/cli": "^7.11.1",
+    "@electron-forge/maker-deb": "^7.11.1",
+    "@electron-forge/maker-rpm": "^7.11.1",
+    "@electron-forge/maker-squirrel": "^7.11.1",
+    "@electron-forge/maker-zip": "^7.11.1",
+    "@electron-forge/plugin-auto-unpack-natives": "^7.11.1",
+    "@electron-forge/plugin-fuses": "^7.11.1",
+    "@electron/fuses": "^1.8.0",
+    "electron": "^28.0.0"
+  },
+  "dependencies": {
+    "electron-squirrel-startup": "^1.0.1",
+    "sqlite3": "^5.1.7"
+  }
+}

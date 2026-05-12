@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://cdn.tailwindcss.com; img-src 'self' data:;" />
+  <title>JBC Contabilidade — Fluxo de Caixa</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            navy:  { 900:'#0b1120', 800:'#0f172a', 700:'#1e293b', 600:'#334155', 500:'#475569' },
+            slate: { 400:'#94a3b8', 300:'#cbd5e1', 200:'#e2e8f0' },
+            accent:{ DEFAULT:'#3b82f6', hover:'#2563eb', light:'#60a5fa', dim:'#1d4ed8' },
+            green: { DEFAULT:'#22c55e', dim:'#166534', bg:'#052e16' },
+            red:   { DEFAULT:'#ef4444', dim:'#991b1b', bg:'#450a0a' },
+            amber: { DEFAULT:'#f59e0b', dim:'#92400e', bg:'#451a03' },
+          },
+          fontFamily: { sans:['Plus Jakarta Sans','sans-serif'], mono:['JetBrains Mono','monospace'] },
+        }
+      }
+    }
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body { height: 100%; overflow: hidden; }
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: #0b1120;
+      color: #e2e8f0;
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+    }
+
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+    #app { display: flex; flex-direction: column; height: 100vh; }
+
+    #titlebar {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 40px; background: #0b1120;
+      border-bottom: 1px solid #1e293b;
+      -webkit-app-region: drag;
+      padding: 0 16px; flex-shrink: 0;
+    }
+    .titlebar-brand { display:flex; align-items:center; gap:10px; }
+    .titlebar-logo {
+      width: 26px; height: 26px; background: #3b82f6;
+      border-radius: 6px; display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 12px; color: #fff; letter-spacing: -1px;
+    }
+    .titlebar-title { font-size: 12px; font-weight: 600; color: #94a3b8; letter-spacing: 0.05em; }
+    #relogio { font-family: 'JetBrains Mono', monospace; font-size: 11px; color: #475569; }
+    .window-controls { display:flex; gap:6px; -webkit-app-region: no-drag; }
+    .wc-btn {
+      width: 26px; height: 26px; border-radius: 6px; border: none; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      background: transparent; color: #64748b; transition: all .15s;
+    }
+    .wc-btn:hover { background: #1e293b; color: #e2e8f0; }
+    #btn-fechar:hover { background: #7f1d1d; color: #fca5a5; }
+
+    #content { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+
+    #header-bar {
+      background: #0f172a; border-bottom: 1px solid #1e293b;
+      padding: 16px 28px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;
+    }
+    .header-left h1 { font-size: 20px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.5px; }
+    .header-left p  { font-size: 12px; color: #475569; margin-top: 2px; }
+    #btn-nova-conta {
+      display: flex; align-items: center; gap: 8px;
+      background: #3b82f6; color: #fff; border: none; border-radius: 10px;
+      padding: 10px 20px; font-size: 13px; font-weight: 700; cursor: pointer;
+      transition: all .2s; box-shadow: 0 0 0 0 rgba(59,130,246,0);
+      font-family: inherit;
+    }
+    #btn-nova-conta:hover {
+      background: #2563eb;
+      box-shadow: 0 4px 20px rgba(59,130,246,.4);
+      transform: translateY(-1px);
+    }
+
+    #kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px; padding: 16px 28px; flex-shrink: 0;
+    }
+    .kpi-card {
+      background: #0f172a; border: 1px solid #1e293b;
+      border-radius: 12px; padding: 14px 18px;
+      display: flex; flex-direction: column; gap: 6px;
+      transition: border-color .2s;
+    }
+    .kpi-card:hover { border-color: #334155; }
+    .kpi-label {
+      font-size: 10px; font-weight: 600; text-transform: uppercase;
+      letter-spacing: 0.08em; color: #475569; display: flex; align-items: center; gap: 6px;
+    }
+    .kpi-dot { width: 7px; height: 7px; border-radius: 50%; }
+    .kpi-valor { font-size: 18px; font-weight: 800; font-family: 'JetBrains Mono', monospace; color: #f1f5f9; }
+    .kpi-valor.positivo { color: #22c55e; }
+    .kpi-valor.negativo { color: #ef4444; }
+    .dot-entrada { background: #22c55e; }
+    .dot-saida   { background: #ef4444; }
+    .dot-saldo   { background: #3b82f6; }
+    .dot-pendente{ background: #f59e0b; }
+    .dot-atrasado{ background: #f97316; }
+
+    #toolbar {
+      display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+      padding: 0 28px 14px; flex-shrink: 0;
+    }
+    .search-wrap { position: relative; flex: 1; min-width: 200px; max-width: 340px; }
+    .search-icon {
+      position: absolute; left: 12px; top: 50%; transform: translateY(-50%);
+      color: #475569; pointer-events: none;
+    }
+    .input-field {
+      width: 100%; background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 8px; padding: 9px 12px; font-size: 13px; font-family: inherit;
+      transition: border-color .2s; outline: none;
+    }
+    .input-field:focus { border-color: #3b82f6; }
+    #busca { padding-left: 38px; }
+    select.input-field { cursor: pointer; }
+
+    #table-wrap {
+      flex: 1; overflow-y: auto; padding: 0 28px 20px;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      background: #0f172a; color: #475569;
+      font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+      padding: 10px 14px; text-align: left; border-bottom: 1px solid #1e293b;
+      position: sticky; top: 0; z-index: 1;
+    }
+    .linha-conta { border-bottom: 1px solid #1e293b; transition: background .15s; }
+    .linha-conta:hover { background: #0f172a; }
+    .linha-atrasada { background: rgba(239,68,68,.04); }
+    .linha-atrasada:hover { background: rgba(239,68,68,.08); }
+    td { padding: 12px 14px; font-size: 13px; vertical-align: middle; }
+    .td-desc { max-width: 280px; }
+    .desc-wrap { display: flex; align-items: flex-start; gap: 10px; }
+    .desc-nome { font-weight: 600; color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    .desc-obs { font-size: 11px; color: #475569; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
+    
+    .categoria-tag {
+      background: #1e293b; color: #94a3b8; border-radius: 6px;
+      padding: 3px 8px; font-size: 11px; font-weight: 500; white-space: nowrap;
+    }
+    .td-valor { font-family: 'JetBrains Mono', monospace; font-weight: 700; font-size: 14px; }
+    .valor-entrada { color: #22c55e; }
+    .valor-saida   { color: #ef4444; }
+
+    .badge { border-radius: 6px; padding: 3px 10px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+    .badge-pago     { background: rgba(34,197,94,.15); color: #22c55e; }
+    .badge-pendente { background: rgba(245,158,11,.15); color: #f59e0b; }
+    .badge-atrasado { background: rgba(239,68,68,.15); color: #ef4444; }
+
+    .td-acoes { display: flex; gap: 6px; align-items: center; }
+    .btn-acao {
+      width: 30px; height: 30px; border-radius: 7px; border: 1px solid #1e293b;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      background: #1e293b; transition: all .15s; color: #94a3b8;
+    }
+    .btn-pagar:hover   { background: #052e16; border-color: #166534; color: #22c55e; }
+    .btn-reverter:hover{ background: #1e3a5f; border-color: #1d4ed8; color: #60a5fa; }
+    .btn-deletar:hover { background: #450a0a; border-color: #991b1b; color: #ef4444; }
+
+    #estado-vazio {
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      padding: 60px 20px; color: #334155; gap: 12px;
+    }
+    #estado-vazio svg { opacity: .3; }
+    #estado-vazio p { font-size: 14px; font-weight: 500; }
+
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,.7); backdrop-filter: blur(4px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity .2s;
+    }
+    .modal-overlay.show { opacity: 1; pointer-events: all; }
+    .modal-box {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 16px;
+      width: 100%; max-width: 480px; padding: 28px;
+      transform: translateY(16px); transition: transform .2s;
+      box-shadow: 0 25px 60px rgba(0,0,0,.6);
+    }
+    .modal-overlay.show .modal-box { transform: translateY(0); }
+    .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+    .modal-title { font-size: 17px; font-weight: 800; color: #f1f5f9; }
+    .btn-close-modal {
+      background: #1e293b; border: none; color: #94a3b8; width: 32px; height: 32px;
+      border-radius: 8px; cursor: pointer; display:flex; align-items:center; justify-content:center;
+      transition: all .15s; font-size: 18px;
+    }
+    .btn-close-modal:hover { background: #334155; color: #e2e8f0; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .form-group { display: flex; flex-direction: column; gap: 6px; }
+    .form-group.full { grid-column: 1 / -1; }
+    .form-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: #475569; }
+    .form-input {
+      background: #1e293b; border: 1px solid #334155; color: #e2e8f0;
+      border-radius: 8px; padding: 10px 12px; font-size: 13px; font-family: inherit;
+      outline: none; transition: border-color .2s; width: 100%;
+    }
+    .form-input:focus { border-color: #3b82f6; }
+    .form-input::placeholder { color: #334155; }
+    .form-actions { display: flex; gap: 10px; margin-top: 24px; justify-content: flex-end; }
+    .btn-primary {
+      background: #3b82f6; color: #fff; border: none; border-radius: 9px;
+      padding: 10px 24px; font-size: 13px; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: all .15s;
+    }
+    .btn-primary:hover { background: #2563eb; }
+    .btn-secondary {
+      background: #1e293b; color: #94a3b8; border: 1px solid #334155; border-radius: 9px;
+      padding: 10px 20px; font-size: 13px; font-weight: 600; cursor: pointer;
+      font-family: inherit; transition: all .15s;
+    }
+    .btn-secondary:hover { background: #334155; color: #e2e8f0; }
+
+    .modal-confirm-box {
+      background: #0f172a; border: 1px solid #1e293b; border-radius: 14px;
+      width: 360px; padding: 28px; text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,.6);
+    }
+    .confirm-icon { font-size: 40px; margin-bottom: 14px; }
+    .confirm-title { font-size: 16px; font-weight: 800; color: #f1f5f9; margin-bottom: 6px; }
+    .confirm-sub { font-size: 13px; color: #475569; margin-bottom: 22px; }
+    .confirm-btns { display: flex; gap: 10px; justify-content: center; }
+    .btn-danger {
+      background: #7f1d1d; color: #fca5a5; border: none; border-radius: 9px;
+      padding: 10px 24px; font-size: 13px; font-weight: 700; cursor: pointer;
+      font-family: inherit; transition: all .15s;
+    }
+    .btn-danger:hover { background: #991b1b; }
+
+    #toast {
+      position: fixed; bottom: 24px; right: 28px; z-index: 100;
+      display: flex; align-items: center; gap: 10px;
+      background: #1e293b; border: 1px solid #334155;
+      border-radius: 10px; padding: 12px 18px; font-size: 13px; font-weight: 600;
+      box-shadow: 0 10px 30px rgba(0,0,0,.5);
+      transform: translateY(20px); opacity: 0;
+      transition: all .3s cubic-bezier(.34,1.56,.64,1);
+      pointer-events: none;
+    }
+    #toast.show { transform: translateY(0); opacity: 1; }
+    #toast.toast-sucesso { color: #22c55e; border-color: rgba(34,197,94,.3); }
+    #toast.toast-erro     { color: #ef4444; border-color: rgba(239,68,68,.3); }
+
+    .section-divider {
+      border: none; border-top: 1px solid #1e293b; margin: 0 28px 14px;
+    }
+  </style>
+</head>
+
+<body>
+<div id="app">
+  <div id="titlebar">
+    <div class="titlebar-brand">
+      <div class="titlebar-logo">JBC</div>
+      <span class="titlebar-title">JBC CONTABILIDADE</span>
+    </div>
+    <span id="relogio"></span>
+    <div class="window-controls">
+      <button class="wc-btn" id="btn-minimizar">
+        <svg width="12" height="2" viewBox="0 0 12 2" fill="currentColor"><rect width="12" height="2" rx="1"/></svg>
+      </button>
+      <button class="wc-btn" id="btn-maximizar">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="1" y="1" width="9" height="9" rx="1"/></svg>
+      </button>
+      <button class="wc-btn" id="btn-fechar">
+        <svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="1" y1="1" x2="10" y2="10"/><line x1="10" y1="1" x2="1" y2="10"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="content">
+    <div id="header-bar">
+      <div class="header-left">
+        <h1>Fluxo de Caixa &amp; Contas a Pagar</h1>
+        <p>Gestão financeira centralizada · JBC Contabilidade</p>
+      </div>
+      <button id="btn-nova-conta">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        Nova Conta
+      </button>
+    </div>
+
+    <div id="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="kpi-dot dot-entrada"></span>Entradas Pagas</div>
+        <div class="kpi-valor positivo" id="kpi-entradas">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="kpi-dot dot-saida"></span>Saídas Pagas</div>
+        <div class="kpi-valor negativo" id="kpi-saidas">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="kpi-dot dot-saldo"></span>Saldo Atual</div>
+        <div class="kpi-valor" id="kpi-saldo">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label"><span class="kpi-dot dot-pendente"></span>A Pagar (pendente)</div>
+        <div class="kpi-valor" style="color:#f59e0b" id="kpi-pendente">R$ 0,00</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">
+          <span class="kpi-dot dot-atrasado"></span>Em Atraso
+          <span id="badge-atrasados" style="display:none"></span>
+        </div>
+        <div class="kpi-valor" style="color:#f97316" id="kpi-atrasado">R$ 0,00</div>
+      </div>
+    </div>
+
+    <hr class="section-divider" />
+
+    <div id="toolbar">
+      <div class="search-wrap">
+        <span class="search-icon">
+          <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        </span>
+        <input id="busca" class="input-field" type="search" placeholder="Buscar por descrição, categoria..." />
+      </div>
+      <select id="filtro-tipo" class="input-field" style="width:auto; padding-right:32px;">
+        <option value="todos">Todos os tipos</option>
+        <option value="entrada">Entradas</option>
+        <option value="saida">Saídas</option>
+      </select>
+      <select id="filtro-status" class="input-field" style="width:auto; padding-right:32px;">
+        <option value="todos">Todos os status</option>
+        <option value="pendente">Pendente</option>
+        <option value="pago">Pago</option>
+        <option value="atrasado">Atrasado</option>
+      </select>
+    </div>
+
+    <div id="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Valor</th>
+            <th>Vencimento</th>
+            <th>Status</th>
+            <th>Ações</th>
+          </tr>
+        </thead>
+        <tbody id="tbody-contas"></tbody>
+      </table>
+      <div id="estado-vazio">
+        <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
+        <p>Nenhuma conta encontrada</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay">
+  <div class="modal-box">
+    <div class="modal-header">
+      <span class="modal-title">Cadastrar Nova Conta</span>
+      <button class="btn-close-modal" id="btn-fechar-modal">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <form id="form-conta" autocomplete="off">
+      <div class="form-grid">
+        <div class="form-group full">
+          <label class="form-label" for="form-descricao">Descrição *</label>
+          <input id="form-descricao" class="form-input" type="text" required maxlength="120" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-tipo">Tipo *</label>
+          <select id="form-tipo" class="form-input" required>
+            <option value="saida">💸 Saída / Despesa</option>
+            <option value="entrada">💰 Entrada / Receita</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-categoria">Categoria *</label>
+          <select id="form-categoria" class="form-input" required></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="input-valor">Valor (R$) *</label>
+          <input id="input-valor" class="form-input" type="text" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="form-vencimento">Vencimento *</label>
+          <input id="form-vencimento" class="form-input" type="date" required />
+        </div>
+        <div class="form-group full">
+          <label class="form-label" for="form-observacao">Observação</label>
+          <input id="form-observacao" class="form-input" type="text" />
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn-secondary" id="btn-cancelar">Cancelar</button>
+        <button type="submit" class="btn-primary">Salvar Conta</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div id="modal-confirm" class="modal-overlay">
+  <div class="modal-confirm-box">
+    <div class="confirm-icon">🗑️</div>
+    <div class="confirm-title">Excluir Conta</div>
+    <div class="confirm-sub">Tem certeza? Esta ação não pode ser desfeita.</div>
+    <div class="confirm-btns">
+      <button id="btn-confirm-nao" class="btn-secondary">Cancelar</button>
+      <button id="btn-confirm-sim" class="btn-danger">Sim, excluir</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script src="renderer.js"></script>
+</body>
+</html>
